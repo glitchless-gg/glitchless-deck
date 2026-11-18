@@ -153,7 +153,7 @@ function drawPill(d, busy) {
   const what = el('div', 'what');
   if (!d) what.append('Looking for your Deck', el('small', null, 'one moment'));
   else if (!d.paired) what.append('No Deck paired', el('small', null, (d.found || []).length ? `${d.found.length} on this network` : 'pair one below'));
-  else what.append(d.deck.name, el('small', null, `${d.deck.address} · ${ready ? 'ready' : d.login ? 'Steam is not running' : 'not answering'}`));
+  else what.append(d.deck.name, el('small', null, `${d.deck.address} · ${ready ? 'ready' : d.login ? 'Steam is not running' : d.identity_changed ? 'new identity, pair again' : 'not answering'}`));
   pill.append(what);
   if (d && d.paired) { const b = el('button', 'pillbtn', 'Check'); b.onclick = () => refresh(true); b.disabled = busy; pill.append(b); }
 }
@@ -183,8 +183,8 @@ function drawDeck(d, busy) {
     box.append(card);
   } else if (!d.login || d.steam === false) {
     const card = el('div', 'card notice');
-    card.append(el('strong', null, d.login ? `${d.deck.name} is awake, but Steam is not running.` : `${d.deck.name} is not answering.`));
-    card.append(el('p', 'meta', d.login ? 'Wait for Gaming Mode to finish loading, then check again.' : `Last seen at ${d.deck.address}. Wake it and keep it on this network; it is found again if its address changed.`));
+    card.append(el('strong', null, d.login ? `${d.deck.name} is awake, but Steam is not running.` : d.identity_changed ? `${d.deck.name} has a new identity.` : `${d.deck.name} is not answering.`));
+    card.append(el('p', 'meta', d.login ? 'Wait for Gaming Mode to finish loading, then check again.' : d.identity_changed ? 'A SteamOS update or a reset does this. On the Deck: Settings > Developer > Pair new host, then press Pair again and approve it there.' : `Last seen at ${d.deck.address}. Wake it and keep it on this network; it is found again if its address changed.`));
     const row = el('div', 'row');
     const again = el('button', 'btn ghost', 'Check again'); again.onclick = () => refresh(true);
     const redo = el('button', 'btn ghost', 'Pair again'); redo.disabled = busy; redo.onclick = () => post('pair', {});

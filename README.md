@@ -191,6 +191,7 @@ Pairing is never automatic: it needs the person to approve it on the Deck.
 | Not paired with a Deck yet | Pair it (above). |
 | No Deck answered | The Deck is asleep, on another network, or Developer Mode is off. Give its address: `glitchless-deck pair <address>`. |
 | The Deck turned the pairing down (403) | Pair new host was not open on the Deck, or the request was declined. Open it and pair again. |
+| The Deck has a new identity | A SteamOS update or a reset gave the Deck a new host key, and ssh won't log in to a machine whose key changed, so every send fails even though the pairing is fine. Pair again (Settings > Developer > Pair new host, then `glitchless-deck pair`, and approve it there): pairing lets go of the old key once you approve on the Deck. |
 | Cannot reach the Deck | It is asleep or off the network. Wake it and try again. |
 | Steam is not running on the Deck | The Deck is in Desktop Mode or still starting. Switch to Gaming Mode. The files are already in place. |
 | Steam did not answer | Developer Mode was probably switched off. Turn it back on. |

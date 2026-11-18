@@ -10,6 +10,11 @@ let i = 0;
 while (i < args.length && args[i].startsWith('-')) i += withValue.has(args[i]) ? 2 : 1;
 i++; // user@address
 const command = args.slice(i).join(' ');
+if (process.env.FAKE_DECK_NEW_IDENTITY) {
+  // What OpenSSH says when the Deck's host key changed (a SteamOS update), with LogLevel=ERROR.
+  process.stderr.write('@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@\n@    WARNING: REMOTE HOST IDENTIFICATION HAS CHANGED!     @\n@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@\nHost key verification failed.\n');
+  process.exit(255);
+}
 if (process.env.FAKE_DECK_DOWN) {
   process.stderr.write('ssh: connect to host deck port 22: Connection refused\n');
   process.exit(255);

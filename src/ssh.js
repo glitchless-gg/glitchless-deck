@@ -4,6 +4,7 @@
 // GLITCHLESS_DECK_SSH swaps the ssh program, as a JSON array or one path: the tests use a pretend ssh
 // that runs the command in a scratch folder standing in for the Deck's home.
 
+import fs from 'node:fs';
 import { files } from './config.js';
 import { run, shq } from './util.js';
 import { HELPER } from './remote.js';
@@ -35,11 +36,40 @@ export function ssh(deck, command, { input, timeout = 60000, onLine } = {}) {
 }
 
 export async function canLogIn(deck) {
+  return (await loginProblem(deck)) === '';
+}
+
+// What OpenSSH says when the Deck's host key is not the one kept for it at pairing.
+const IDENTITY_CHANGED = ['REMOTE HOST IDENTIFICATION HAS CHANGED', 'Host key verification failed'];
+
+export const identityChanged = (stderr = '') => IDENTITY_CHANGED.some((words) => stderr.includes(words));
+
+/**
+ * '' when this computer can log in; 'identity' when the Deck's host key is not the one kept at pairing
+ * (a SteamOS update or a reset gives the Deck a new one, and ssh then refuses it however the pairing
+ * went); 'refused' for anything else.
+ */
+export async function loginProblem(deck) {
   try {
-    return (await ssh(deck, 'true', { timeout: 15000 })).code === 0;
+    const r = await ssh(deck, 'true', { timeout: 15000 });
+    if (r.code === 0) return '';
+    return identityChanged(r.stderr) ? 'identity' : 'refused';
   } catch {
-    return false;
+    return 'refused';
   }
+}
+
+/**
+ * Lets go of the host key kept for `address`, so the next login keeps the Deck's current one. Pairing
+ * calls it once the Deck has taken the request: approving on the Deck's own screen is what says it is
+ * this person's Deck.
+ */
+export async function forgetHost(address) {
+  const known = files().knownHosts;
+  if (!fs.existsSync(known)) return;
+  try {
+    await run('ssh-keygen', ['-R', address, '-f', known], { timeout: 15000 });
+  } catch {}
 }
 
 // The helper runs from stdin, so its arguments can be any size (artwork travels this way).

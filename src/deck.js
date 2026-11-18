@@ -9,10 +9,12 @@ import os from 'node:os';
 import readline from 'node:readline';
 import { files, loadDecks, saveDeck, pairedDeck, Problem } from './config.js';
 import { findDecks } from './mdns.js';
-import { canLogIn, helper } from './ssh.js';
+import { canLogIn, forgetHost, helper, loginProblem } from './ssh.js';
 import { run } from './util.js';
 
 export const DEVKIT_PORT = 32000;
+
+export const NEW_IDENTITY = "The Deck has a new identity (a SteamOS update or a reset gives it one), so the one kept at pairing no longer matches. Pair again: on the Deck, Settings > Developer > Pair new host, then glitchless-deck pair, and approve it there.";
 // GLITCHLESS_DECK_DEVKIT_PORT moves it (the tests' pretend Deck listens on a free port).
 const devkitPort = () => Number(process.env.GLITCHLESS_DECK_DEVKIT_PORT) || DEVKIT_PORT;
 // What Valve's client appends to the key it registers; the service checks for it.
@@ -101,6 +103,9 @@ export async function pair(given, { log = console.log, interactive } = {}) {
   if (!found) found = (await findDecks({ timeout: 1500 })).find((d) => d.address === address) || null;
   const login = found?.login || (await deckLogin(address));
   const deck = { name: found?.name || address, host: found?.host || '', address, login, paired: new Date().toISOString() };
+  // A Deck paired before a SteamOS update or a reset has a new host key: the old one would refuse every
+  // login after this pairing too.
+  await forgetHost(address);
   if (!(await canLogIn(deck))) throw new Problem("The Deck took the request but this computer still cannot log in. Was it approved on the Deck's screen?");
   saveDeck(deck);
   log(`Paired with ${deck.name} at ${address} (user ${login}).`);
@@ -125,6 +130,7 @@ export async function reach(which, { log = () => {} } = {}) {
       return moved;
     }
   }
+  if ((await loginProblem(deck)) === 'identity') throw new Problem(NEW_IDENTITY);
   throw new Problem(`Cannot reach the Deck (${deck.name}, last seen at ${deck.address}). Is it awake and on this network?`);
 }
 
@@ -140,8 +146,9 @@ export async function status({ which, log = () => {} } = {}) {
   let deck;
   try {
     deck = await reach(which, { log });
-  } catch {
+  } catch (err) {
     state.reachable = (await devkitAnswers(saved.address)) || false;
+    state.identity_changed = err?.message === NEW_IDENTITY;
     return state;
   }
   state.deck = { name: deck.name, address: deck.address };

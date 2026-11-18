@@ -134,7 +134,7 @@ async function main(argv) {
         log('Pair one: glitchless-deck pair');
         return 0;
       }
-      log(`${s.deck.name} at ${s.deck.address}: ${s.login ? (s.steam ? 'ready' : 'awake, but Steam is not running') : s.reachable ? 'answering, but this computer cannot log in (pair again)' : 'not answering (asleep or off this network)'}`);
+      log(`${s.deck.name} at ${s.deck.address}: ${s.login ? (s.steam ? 'ready' : 'awake, but Steam is not running') : s.identity_changed ? 'it has a new identity (a SteamOS update or a reset gives it one): pair again, Settings > Developer > Pair new host, then glitchless-deck pair' : s.reachable ? 'answering, but this computer cannot log in (pair again)' : 'not answering (asleep or off this network)'}`);
       if (s.on_deck.length) log(`On it: ${s.on_deck.join(', ')}`);
       if (s.decks.length > 1) log(`Paired: ${s.decks.map((d) => d.name).join(', ')} (--deck NAME picks one)`);
       return 0;

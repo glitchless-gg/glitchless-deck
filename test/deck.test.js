@@ -10,7 +10,7 @@ import { fakeDeck, project, ELF_X86_64 } from './fake-deck.js';
 import { readProject, pairedDeck, loadDecks, Problem } from '../src/config.js';
 import { pair, status, reach, chooseDeck } from '../src/deck.js';
 import { findDecks } from '../src/mdns.js';
-import { helper } from '../src/ssh.js';
+import { helper, identityChanged, forgetHost } from '../src/ssh.js';
 import { send } from '../src/send.js';
 import { launch, stop, logs, remove } from '../src/play.js';
 import { measure, compareSaved, listRuns, errorType } from '../src/measure.js';
@@ -72,6 +72,29 @@ test('an unreachable Deck is said so, not retried forever', async () => {
   } finally {
     delete process.env.FAKE_DECK_DOWN;
   }
+});
+
+test('a Deck with a new identity (a SteamOS update) is told apart, and pairing again lets the old key go', async () => {
+  assert.equal(identityChanged('WARNING: REMOTE HOST IDENTIFICATION HAS CHANGED!\nHost key verification failed.\n'), true);
+  assert.equal(identityChanged('deck@127.0.0.1: Permission denied (publickey).\n'), false);
+  process.env.FAKE_DECK_NEW_IDENTITY = '1';
+  try {
+    await assert.rejects(reach(undefined, { log: quiet }), /new identity[\s\S]*Pair new host/);
+    const s = await status();
+    assert.equal(s.login, false);
+    assert.equal(s.identity_changed, true);
+  } finally {
+    delete process.env.FAKE_DECK_NEW_IDENTITY;
+  }
+  // Pairing forgets the key kept for that address only, so the next login keeps the Deck's new one.
+  const known = path.join(deck.config, 'known_hosts');
+  const scratch = path.join(deck.config, 'old_host');
+  execFileSync('ssh-keygen', ['-q', '-t', 'ed25519', '-N', '', '-f', scratch]);
+  const [kind, key] = read(`${scratch}.pub`).split(' ');
+  fs.writeFileSync(known, `192.168.1.42 ${kind} ${key}\n192.168.1.50 ${kind} ${key}\n`);
+  await forgetHost('192.168.1.42');
+  assert.doesNotMatch(read(known), /192\.168\.1\.42/);
+  assert.match(read(known), /192\.168\.1\.50/);
 });
 
 test('tar headers: checksums, long and non-ASCII names through pax records', () => {
