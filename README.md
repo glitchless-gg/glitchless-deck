@@ -19,7 +19,7 @@ Done in 7s. On the Deck: Library > Non-Steam > Devkit Game: SkyRacer
 - **Any computer:** macOS, Windows 10+ and Linux, with Node 20+ and the OpenSSH they already have. Nothing to install on the Deck.
 - **Any engine:** Godot, Unity and Unreal builds, and web games (Three.js, Phaser) as an Electron app or full screen in the Deck's browser.
 - **No Desktop Mode, no USB stick.** The game shows up in Gaming Mode as "Devkit Game: <id>", with your artwork.
-- **Made for coding agents.** It ships with a skill, and the Glitchless MCP server has `glitchless_deck_send` and `glitchless_deck_measure`, so "put this on my Deck and check it didn't get slower" is one sentence to Claude Code, Codex or Cursor.
+- **Made for coding agents.** It ships with a skill, and the Glitchless MCP server has `glitchless_deck`, so "put this on my Deck and check it didn't get slower" is one sentence to Claude Code, Codex or Cursor.
 
 glitchless-deck is the cross-platform successor of [Deck Delivery](https://github.com/banjtheman/macos-to-steam-deck), and reads its `deck_delivery.json` files too.
 
@@ -157,7 +157,7 @@ A page at http://localhost:8791 with the Deck's state, every game this computer 
 ## For coding agents
 
 - **Skill:** `glitchless-deck skill --install` copies it to `~/.claude/skills`, `~/.codex/skills` and `~/.cursor/skills` (whichever exist); `glitchless-deck skill` prints it for any other agent. The Glitchless Claude Code plugin has it as `/glitchless:deck`.
-- **MCP:** the Glitchless MCP server (`npx glitchless-mcp`) has `glitchless_deck_send` (build, send, optionally start) and `glitchless_deck_measure` (measure, save, compare), with the same results as the commands.
+- **MCP:** the Glitchless MCP server (`npx glitchless-mcp`) has `glitchless_deck`: build, send and optionally start, or with `measure: true` measure, save and compare, with the same results as the commands.
 - `--json` on any command prints the result as JSON on stdout, with progress on stderr.
 
 Pairing is never automatic: it needs the person to approve it on the Deck.
